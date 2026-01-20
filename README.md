@@ -411,14 +411,32 @@ turn it off:
 table.sortby = None
 ```
 
-If you want to specify a custom sorting function, you can use the `sort_key` keyword
-argument. Pass this a function which accepts two lists of values and returns a negative
-or positive value depending on whether the first list should appear before or after the
-second one. If your table has n columns, each list will have n+1 elements. Each list
-corresponds to one row of the table. The first element will be whatever data is in the
-relevant row, in the column specified by the `sort_by` argument. The remaining n
-elements are the data in each of the table's columns, in order, including a repeated
-instance of the data in the `sort_by` column.
+If you want to specify a custom sorting **key** (not a comparator), use the `sort_key`
+keyword argument. Pass a function that accepts **one** list (a "decorated" row) and
+returns the value to sort by, exactly like Python's built-in `sorted(..., key=...)`.
+When `sortby` is set, PrettyTable internally decorates each row as `[row[sortindex]] + row`:
+- Element `row[0]` is the value from the `sortby` column
+- Elements `row[1:]` are the original row values (including the `sortby` column again)
+
+Example: sort numeric strings (including scientific notation) by their numeric value:
+
+```python
+from prettytable import PrettyTable
+
+table = PrettyTable(["one", "two"])
+table.add_row(["1e3", "2e5"])
+table.add_row(["201.23", "1.5e3"])
+table.add_row(["2.8e5", "13.6"])
+
+table.sortby = "one"
+# sort_key receives a single list; use the first element (the sortby column) and coerce to float
+table.sort_key = lambda row: float(row[0])
+
+print(table)
+```
+
+> 🔧 Tip: If you need more complex handling (e.g., `None` values or mixed types), return a
+tuple such as `(row[0] is None, convert(row[0]))` so `None` sorts last.
 
 #### Adding sections to a table
 

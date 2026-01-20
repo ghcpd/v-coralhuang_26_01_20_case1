@@ -1,0 +1,96 @@
+PrettyTable sort_key Parameter Issue
+
+When attempting to use a custom sorting function with PrettyTable's sort_key parameter, 
+the following code produces an error:
+
+```python
+import prettytable as pt
+table = pt.PrettyTable(["one", "two"])
+table.add_row(["1e3", "2e5"])
+table.add_row(["201.23", "1.5e3"])
+table.add_row(["2.8e5", "13.6"])
+table.sortby = "one"
+table.sort_key = lambda l1, l2: float(l1[0]) < float(l2[0])
+print(table)
+````
+
+Error Output:
+
+```
+TypeError: <lambda>() missing 1 required positional argument: 'l2'
+```
+
+Expected Behavior:
+The table should be sorted by the numeric values in the "one" column when converted
+to floats (e.g., "1e3" = 1000, "201.23" = 201.23, "2.8e5" = 280000).
+
+Current Behavior:
+The code throws a TypeError indicating the lambda function is not receiving the
+expected number of arguments.
+
+Environment:
+
+* PrettyTable version: [current version]
+* Python version: 3.x
+
+Additional Constraints / Clarifications:
+
+* The current implementation in **prettytable.py is correct and must be treated as authoritative**
+* No changes to PrettyTable source code are requested or permitted
+* The observed issue is expected to be resolved through:
+
+  * correcting or clarifying README documentation, and/or
+  * explaining the correct, supported usage of `sort_key` from the user side
+* Any reference to “implementation” below refers strictly to:
+
+  * user-side usage patterns, or
+  * documentation corrections
+* Proposals involving modifications to library code should be considered out of scope
+
+Requirements:
+
+1. **Root Cause Analysis**
+
+   * Investigate why the sort_key parameter is not working as documented
+   * Examine the actual implementation in prettytable.py
+   * Compare the implementation with the README documentation
+   * Identify the discrepancy between documented behavior and actual behavior
+
+2. **Provide Correct Implementation**
+
+   * Provide the correct way to use sort_key parameter
+   * Include a working example that sorts the table by numeric values in scientific notation
+
+3. **Write Comprehensive Tests**
+
+   * Create test cases to verify the correct sort_key behavior
+   * Test with various data types (strings, integers, floats, scientific notation)
+   * Test edge cases (empty values, None values, mixed types)
+   * All tests should be in a file named test_sort_key.py
+
+4. **Create One-Command Test Script**
+
+   * Create a run_tests.bat (for Windows) or run_tests.sh (for Unix/Linux) script
+   * The script should execute all tests with a single command
+   * Display clear pass/fail results
+   * Return appropriate exit codes
+
+5. **Documentation**
+
+   * Create a comprehensive document (CHANGES.md) that includes:
+
+     * What was the problem (the bug/documentation error)
+     * What was changed (in code and/or documentation)
+     * Why the change was made
+     * How to use the corrected feature (with examples)
+     * Before and after comparison
+   * The documentation should be clear enough for other developers to understand the issue and solution
+
+Deliverables:
+
+* Corrected implementation or documentation fix
+* test_sort_key.py with comprehensive test cases
+* run_tests.bat or run_tests.sh for one-command testing
+* CHANGES.md documenting all modifications
+
+
