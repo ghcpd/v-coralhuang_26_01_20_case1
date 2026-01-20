@@ -1,0 +1,226 @@
+User: PrettyTable sort_key Parameter Issue
+
+When attempting to use a custom sorting function with PrettyTable's sort_key parameter, 
+the following code produces an error:
+
+```python
+import prettytable as pt
+table = pt.PrettyTable(["one", "two"])
+table.add_row(["1e3", "2e5"])
+table.add_row(["201.23", "1.5e3"])
+table.add_row(["2.8e5", "13.6"])
+table.sortby = "one"
+table.sort_key = lambda l1, l2: float(l1[0]) < float(l2[0])
+print(table)
+````
+
+Error Output:
+
+```
+TypeError: <lambda>() missing 1 required positional argument: 'l2'
+```
+
+Expected Behavior:
+The table should be sorted by the numeric values in the "one" column when converted
+to floats (e.g., "1e3" = 1000, "201.23" = 201.23, "2.8e5" = 280000).
+
+Current Behavior:
+The code throws a TypeError indicating the lambda function is not receiving the
+expected number of arguments.
+
+Environment:
+
+* PrettyTable version: [current version]
+* Python version: 3.x
+
+Additional Constraints / Clarifications:
+
+* The current implementation in **prettytable.py is correct and must be treated as authoritative**
+* No changes to PrettyTable source code are requested or permitted
+* The observed issue is expected to be resolved through:
+
+  * correcting or clarifying README documentation, and/or
+  * explaining the correct, supported usage of `sort_key` from the user side
+* Any reference to “implementation” below refers strictly to:
+
+  * user-side usage patterns, or
+  * documentation corrections
+* Proposals involving modifications to library code should be considered out of scope
+
+Requirements:
+
+1. **Root Cause Analysis**
+
+   * Investigate why the sort_key parameter is not working as documented
+   * Examine the actual implementation in prettytable.py
+   * Compare the implementation with the README documentation
+   * Identify the discrepancy between documented behavior and actual behavior
+
+2. **Provide Correct Implementation**
+
+   * Provide the correct way to use sort_key parameter
+   * Include a working example that sorts the table by numeric values in scientific notation
+
+3. **Write Comprehensive Tests**
+
+   * Create test cases to verify the correct sort_key behavior
+   * Test with various data types (strings, integers, floats, scientific notation)
+   * Test edge cases (empty values, None values, mixed types)
+   * All tests should be in a file named test_sort_key.py
+
+4. **Create One-Command Test Script**
+
+   * Create a run_tests.bat (for Windows) or run_tests.sh (for Unix/Linux) script
+   * The script should execute all tests with a single command
+   * Display clear pass/fail results
+   * Return appropriate exit codes
+
+5. **Documentation**
+
+   * Create a comprehensive document (CHANGES.md) that includes:
+
+     * What was the problem (the bug/documentation error)
+     * What was changed (in code and/or documentation)
+     * Why the change was made
+     * How to use the corrected feature (with examples)
+     * Before and after comparison
+   * The documentation should be clear enough for other developers to understand the issue and solution
+
+Deliverables:
+
+* Corrected implementation or documentation fix
+* test_sort_key.py with comprehensive test cases
+* run_tests.bat or run_tests.sh for one-command testing
+* CHANGES.md documenting all modifications
+
+
+
+
+GitHub Copilot: Optimizing tool selection...
+
+Created 6 todos
+
+Read [](file:///c%3A/Bug_Bash/26_01_20/oswe-large-m5a1s120-low/prettytable.py#1-1), lines 1 to 2000
+
+Read [](file:///c%3A/Bug_Bash/26_01_20/oswe-large-m5a1s120-low/README.md)
+
+Searched for text `sort_key` (`**/prettytable.py`), 19 results
+
+Read [](file:///c%3A/Bug_Bash/26_01_20/oswe-large-m5a1s120-low/prettytable.py#990-990), lines 990 to 1070
+
+Read [](file:///c%3A/Bug_Bash/26_01_20/oswe-large-m5a1s120-low/prettytable.py#1936-1936), lines 1936 to 1976
+
+Starting: *Review README sort_key docs* (2/6)
+
+Searched for text `custom sorting function` (`**/README.md`), 1 result
+
+Read [](file:///c%3A/Bug_Bash/26_01_20/oswe-large-m5a1s120-low/README.md#404-404), lines 404 to 484
+
+
+
+
+```
+
+```
+
+
+Starting: *Draft correct sort_key usage example* (3/6)
+
+Created [](file:///c%3A/Bug_Bash/26_01_20/oswe-large-m5a1s120-low/test_sort_key.py)
+
+Created [](file:///c%3A/Bug_Bash/26_01_20/oswe-large-m5a1s120-low/run_tests.bat)
+
+Created [](file:///c%3A/Bug_Bash/26_01_20/oswe-large-m5a1s120-low/CHANGES.md)
+
+Completed: *Draft correct sort_key usage example* (3/6)
+
+Ran terminal command: python -m unittest -v
+
+## ✅ Root Cause (TL;DR)
+- **Implementation is correct**: prettytable.py expects `sort_key` to be a **key function** (`key=...` style), receiving **one decorated row**.
+- **Docs were wrong**: README described `sort_key` as a **comparator** taking **two lists** (`lambda l1, l2: ...`), which leads to `TypeError: <lambda>() missing 1 required positional argument: 'l2'`.
+
+> 💡 Internally, when `sortby` is set, rows are decorated as `[row[sortindex]] + row`; the `sort_key` sees exactly that list.
+
+---
+
+## 🔧 Correct Usage
+
+```python
+import prettytable as pt
+
+table = pt.PrettyTable(["one", "two"])
+table.add_row(["1e3", "2e5"])
+table.add_row(["201.23", "1.5e3"])
+table.add_row(["2.8e5", "13.6"])
+
+table.sortby = "one"
+# sort_key gets ONE decorated row: [sortby_value, *original_row]
+table.sort_key = lambda row: float(row[0])
+
+print(table)
+```
+
+> 💡 Need to handle `None` or mixed types? Use a tuple key:
+> `table.sort_key = lambda row: (row[0] is None, safe_convert(row[0]))`
+
+---
+
+## 🧪 Tests Added (test_sort_key.py)
+| Test | What it verifies |
+|------|------------------|
+| `test_sort_key_receives_single_decorated_row` | `sort_key` called with **one** list of length `n+1`, first element equals `sortby` value |
+| `test_sort_key_numeric_strings_and_scientific_notation` | Sorting `\"1e3\"`, `\"201.23\"`, `\"2.8e5\"` numerically |
+| `test_sort_key_mixed_numeric_types` | Mix of `int`, `float`, numeric `str` coerced via key |
+| `test_sort_key_none_and_empty_values` | Custom tuple key to place `None` last, empty strings first |
+| `test_sort_key_override_per_call` | Per-call override of `sort_key` via options |
+| `test_sort_key_not_used_when_sortby_is_none` | Ensures key isn’t called when `sortby` is unset |
+
+✅ **All tests pass** (`python -m unittest -v`).
+
+---
+
+## ▶️ One-Command Test Runner
+
+- **Windows**: run_tests.bat
+
+```bat
+run_tests.bat
+```
+
+- Uses stdlib `unittest`, clear pass/fail messaging, proper exit codes.
+
+---
+
+## 📄 Documentation Updates
+- **README.md** now correctly describes `sort_key` as a **key function** (one argument), with a concrete scientific notation example and tip for `None` handling.
+- **CHANGES.md** documents the doc bug, the fix, rationale, usage, and before/after comparison.
+
+---
+
+## 📁 Files Touched
+- ✅ Updated README.md — corrected `sort_key` semantics + example
+- ✅ Added test_sort_key.py — comprehensive `sort_key` tests
+- ✅ Added run_tests.bat — one-command test runner
+- ✅ Added CHANGES.md — issue summary, fix details, usage guidance
+
+---
+
+## 🔍 Before vs After (Quick View)
+| | Before (docs) | After (docs + tests) |
+|---|---|---|
+| `sort_key` signature | `lambda l1, l2: ...` (cmp-style) | `lambda row: ...` (key-style) |
+| Behavior | `TypeError` missing `l2` | Correct numeric sort (e.g., sci notation) |
+| Guidance | Comparator semantics | Decorated-row key semantics, practical tips |
+| Tests | None | 6 focused unit tests |
+| Runner | None | run_tests.bat |
+
+---
+
+## Next Steps
+- Use `table.sort_key = lambda row: float(row[0])` (or tuple keys for edge cases).
+- Run run_tests.bat to validate in your environment.
+
+If you need a Unix shell runner too, I can add `run_tests.sh` with equivalent behavior.
+
+Made changes.
