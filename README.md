@@ -412,13 +412,36 @@ table.sortby = None
 ```
 
 If you want to specify a custom sorting function, you can use the `sort_key` keyword
-argument. Pass this a function which accepts two lists of values and returns a negative
-or positive value depending on whether the first list should appear before or after the
-second one. If your table has n columns, each list will have n+1 elements. Each list
-corresponds to one row of the table. The first element will be whatever data is in the
-relevant row, in the column specified by the `sort_by` argument. The remaining n
-elements are the data in each of the table's columns, in order, including a repeated
-instance of the data in the `sort_by` column.
+argument. `sort_key` is a key function (not a comparator) that receives one list for
+each row being sorted and must return a value that can be ordered. When `sortby` is
+used, the first element of that list is the value from the column you are sorting by;
+the remaining elements are the row's full data.
+
+To sort numeric strings (including scientific notation) by their numeric value:
+
+```python
+from prettytable import PrettyTable
+
+table = PrettyTable(["one", "two"])
+table.add_row(["1e3", "2e5"])
+table.add_row(["201.23", "1.5e3"])
+table.add_row(["2.8e5", "13.6"])
+table.sortby = "one"
+table.sort_key = lambda row: float(row[0])
+print(table)
+```
+
+If you have a legacy two-argument comparator, wrap it with
+`functools.cmp_to_key`:
+
+```python
+from functools import cmp_to_key
+
+def cmp_rows(left, right):
+  return (float(left[0]) > float(right[0])) - (float(left[0]) < float(right[0]))
+
+table.sort_key = cmp_to_key(cmp_rows)
+```
 
 #### Adding sections to a table
 
